@@ -112,9 +112,12 @@ def record_video(agent, env_name, name):
 
 def run(env_name, algo, overrides=None, group="baseline", video=True):
     """One full experiment: train, test, (optionally) record. One MLflow run."""
-    config = {**DEFAULTS[env_name], **(overrides or {}), "env": env_name, "algo": algo,
-              "train_max_steps": TRAIN_MAX_STEPS.get(env_name)}
-    name = f"{env_name}_{algo}" + "".join(f"_{k}={v}" for k, v in (overrides or {}).items())
+    config = {**DEFAULTS[env_name], "train_max_steps": TRAIN_MAX_STEPS.get(env_name),
+              **(overrides or {}), "env": env_name, "algo": algo}
+    # the environment's own step limit is not added to the name (it is the default)
+    env_limit = gym.spec(env_name).max_episode_steps
+    name = f"{env_name}_{algo}" + "".join(f"_{k}={v}" for k, v in (overrides or {}).items()
+                                          if not (k == "train_max_steps" and v == env_limit))
     mlflow.set_experiment(MLFLOW_EXPERIMENT)
     # the "group" tag marks which sweep group a run belongs to (e.g. CartPole-v1_dqn_lr)
     mlflow.start_run(run_name=name, tags={"group": group})
@@ -164,6 +167,7 @@ def main():
     parser.add_argument("--lr", type=float)
     parser.add_argument("--memory-size", type=int)
     parser.add_argument("--batch-size", type=int)
+    parser.add_argument("--train-max-steps", type=int, help="max steps per training episode (e.g. 200 for MountainCar)")
     parser.add_argument("--group", default="baseline", help='label for the run in MLflow, e.g. "best"')
     args = parser.parse_args()
 

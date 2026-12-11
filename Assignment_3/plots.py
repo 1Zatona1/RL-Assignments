@@ -59,6 +59,10 @@ def main():
             label_of = lambda r: r["tags.mlflow.runName"]
             path = f"charts/{group}/{env}.png"
             title = f"{env}: {group} runs"
+        elif group.endswith("_200steps"):  # extra MountainCar runs with the normal 200-step limit
+            label_of = lambda r: r["params.algo"].upper()
+            path = f"charts/baseline/{env}-2.png"
+            title = f"{env}: training with the normal 200-step limit"
         else:  # sweep group, e.g. CartPole-v1_dqn_lr -> label each run by its lr value
             param = group.split("_", 2)[2]
             group_runs = group_runs.sort_values(f"params.{param}", key=lambda v: v.astype(float))
